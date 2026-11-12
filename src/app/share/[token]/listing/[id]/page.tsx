@@ -17,6 +17,7 @@ import {
   WEEK_STATUS_BADGE,
   WEEK_STATUS_LABELS,
   isClientReaction,
+  CLIENT_VISIBLE_MATCH,
 } from "@/lib/clients";
 
 export const dynamic = "force-dynamic";
@@ -29,7 +30,7 @@ async function getMatch(token: string, listingId: string) {
   if (!client) return null;
 
   const match = await prisma.listingClientMatch.findFirst({
-    where: { listingId, clientId: client.id, weekStatus: { not: "Passed" } },
+    where: { listingId, clientId: client.id, ...CLIENT_VISIBLE_MATCH },
     include: { listing: { include: { market: true } } },
   });
   if (!match) return null;

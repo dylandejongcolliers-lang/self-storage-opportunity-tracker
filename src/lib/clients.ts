@@ -1,6 +1,18 @@
 // Shared client / buy-box helpers. Safe to import from client components.
 
+import type { Prisma } from "@prisma/client";
 import { formatMoney } from "@/lib/listings";
+
+/**
+ * Which matches a client may see on their share page: not passed by them, and
+ * not a listing the team has discarded (sold, under contract, dead).
+ */
+export const CLIENT_VISIBLE_MATCH = {
+  weekStatus: { not: "Passed" },
+  listing: {
+    OR: [{ reviewStatus: null }, { reviewStatus: { not: "Discarded" } }],
+  },
+} satisfies Prisma.ListingClientMatchWhereInput;
 
 export const WEEK_STATUSES = [
   "New",

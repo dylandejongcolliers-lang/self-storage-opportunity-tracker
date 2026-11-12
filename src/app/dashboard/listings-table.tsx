@@ -48,6 +48,7 @@ import {
 import { groupByRegion, type MarketLite } from "@/lib/markets";
 import { clientTagClass } from "@/lib/clients";
 import { listingTitle } from "@/lib/listing-title";
+import { daysOnTracker, isStale } from "@/lib/listing-age";
 import type { BoardLite } from "@/lib/boards";
 import { deleteListing, updateListingFields } from "./actions";
 import { removeListingsFromBoard } from "./board-actions";
@@ -117,6 +118,18 @@ function ReviewBadge({ status }: { status: ReviewStatus | null }) {
     >
       <span className={`size-2 rounded-full ${REVIEW_STATUS_DOT[status]}`} />
       {REVIEW_STATUS_LABELS[status]}
+    </span>
+  );
+}
+
+function StaleBadge({ createdAt }: { createdAt: Date | string }) {
+  const days = daysOnTracker(createdAt);
+  return (
+    <span
+      title={`On the tracker ${days} days. Confirm it is still available.`}
+      className="inline-flex items-center rounded-full bg-orange-50 px-2.5 py-0.5 text-xs font-medium text-orange-700 ring-1 ring-inset ring-orange-600/25"
+    >
+      {days} days
     </span>
   );
 }
@@ -697,6 +710,7 @@ export function ListingsTable({
                       <StageBadge stage={l.stage as Stage} />
                       <ReviewBadge status={status} />
                       {l.flaggedForReview ? <FlaggedBadge /> : null}
+                      {isStale(l) ? <StaleBadge createdAt={l.createdAt} /> : null}
                       <ClientTags matches={l.matches} />
                     </span>
                   </span>
@@ -810,6 +824,7 @@ export function ListingsTable({
                         <MarketBadge market={l.market} />
                         <ReviewBadge status={status} />
                         {l.flaggedForReview ? <FlaggedBadge /> : null}
+                      {isStale(l) ? <StaleBadge createdAt={l.createdAt} /> : null}
                         <ClientTags matches={l.matches} />
                       </span>
                     </TableCell>

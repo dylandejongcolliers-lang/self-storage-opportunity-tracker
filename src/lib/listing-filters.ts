@@ -2,6 +2,7 @@
 // spreadsheet export always agree on exactly which listings are "on screen".
 
 import type { Prisma } from "@prisma/client";
+import { staleCutoff } from "@/lib/listing-age";
 import {
   isReviewStatus,
   isSortKey,
@@ -15,6 +16,14 @@ export type SearchParams = { [key: string]: string | string[] | undefined };
 export const REVIEW_WHERE: Prisma.ListingWhereInput = {
   OR: [{ marketId: null }, { flaggedForReview: true }],
 };
+
+/** On the tracker 45+ days and not discarded. */
+export function STALE_WHERE(): Prisma.ListingWhereInput {
+  return {
+    createdAt: { lte: staleCutoff() },
+    OR: [{ reviewStatus: null }, { reviewStatus: { not: "Discarded" } }],
+  };
+}
 
 export function orderByFor(
   sort: SortKey,
@@ -46,6 +55,7 @@ export type ListingQuery = {
   marketFilter: string; // "all" | "unassigned" | market slug
   stageFilter: string; // "all" | Stage
   statusFilter: string; // "all" | "none" (not reviewed) | ReviewStatus
+  ageFilter: "all" | "stale"; // stale = on the tracker 45+ days, not discarded
   q: string;
 };
 
@@ -101,6 +111,11 @@ export function buildListingQuery({
     marketFilter = marketParam;
   }
 
+  const ageFilter = str(sp.age) === "stale" ? "stale" : "all";
+  if (ageFilter === "stale") {
+    and.push(STALE_WHERE());
+  }
+
   if (view === "review") and.push({ OR: REVIEW_WHERE.OR });
   if (activeBoardId) where.boardLinks = { some: { boardId: activeBoardId } };
 
@@ -121,5 +136,14 @@ export function buildListingQuery({
   }
   if (and.length) where.AND = and;
 
-  return { where, sort, view, marketFilter, stageFilter, statusFilter, q };
+  return {
+    where,
+    sort,
+    view,
+    marketFilter,
+    stageFilter,
+    statusFilter,
+    ageFilter,
+    q,
+  };
 }

@@ -4,7 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth";
 import { ClientShareView } from "@/components/client-share-view";
 import { formatDate } from "@/lib/listings";
-import { WEEK_STATUS_LABELS } from "@/lib/clients";
+import { CLIENT_VISIBLE_MATCH, WEEK_STATUS_LABELS } from "@/lib/clients";
 import { PublishButton } from "./publish-button";
 
 export const metadata = { title: "Publish snapshot" };
@@ -21,7 +21,7 @@ export default async function PublishPage({
     where: { id },
     include: {
       matches: {
-        where: { weekStatus: { not: "Passed" } },
+        where: CLIENT_VISIBLE_MATCH,
         orderBy: [{ weekStatus: "asc" }, { matchedAt: "desc" }],
         include: { listing: { include: { market: true } } },
       },

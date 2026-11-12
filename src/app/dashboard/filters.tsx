@@ -20,6 +20,7 @@ import {
   STAGES,
   STAGE_LABELS,
 } from "@/lib/listings";
+import { STALE_DAYS } from "@/lib/listing-age";
 import { groupByRegion, type MarketLite } from "@/lib/markets";
 
 const STATUS_PREFIX = "status:";
@@ -28,6 +29,8 @@ export function Filters({
   market,
   stage,
   status,
+  age,
+  staleCount,
   sort,
   markets,
 }: {
@@ -35,6 +38,9 @@ export function Filters({
   stage: string;
   /** "all" | "none" (not reviewed) | Interested | Reviewing | Discarded */
   status: string;
+  /** "all" | "stale" (on the tracker 45+ days) */
+  age: string;
+  staleCount: number;
   sort: string;
   markets: MarketLite[];
 }) {
@@ -69,6 +75,7 @@ export function Filters({
     market !== "all" ||
     stage !== "all" ||
     status !== "all" ||
+    age !== "all" ||
     sort !== "newest";
 
   return (
@@ -129,6 +136,15 @@ export function Filters({
           </SelectGroup>
         </SelectContent>
       </Select>
+
+      <Button
+        variant={age === "stale" ? "default" : "outline"}
+        size="sm"
+        onClick={() => setParams({ age: age === "stale" ? null : "stale" })}
+        title={`Listings on the tracker ${STALE_DAYS}+ days that are not discarded`}
+      >
+        {STALE_DAYS}+ days ({staleCount})
+      </Button>
 
       <Select value={sort} onValueChange={(v) => setParams({ sort: v })}>
         <SelectTrigger className="w-[190px]" size="sm">

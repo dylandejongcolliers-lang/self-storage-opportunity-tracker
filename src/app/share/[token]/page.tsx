@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { ClientShareView } from "@/components/client-share-view";
+import { CLIENT_VISIBLE_MATCH } from "@/lib/clients";
 
 // Always render fresh from the database; never cache a client's view.
 export const dynamic = "force-dynamic";
@@ -11,7 +12,7 @@ async function getClient(token: string) {
     where: { shareToken: token },
     include: {
       matches: {
-        where: { weekStatus: { not: "Passed" } },
+        where: CLIENT_VISIBLE_MATCH,
         orderBy: [{ weekStatus: "asc" }, { matchedAt: "desc" }],
         include: { listing: { include: { market: true } } },
       },

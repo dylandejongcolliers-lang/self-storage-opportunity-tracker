@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth";
 import {
   REVIEW_WHERE,
+  STALE_WHERE,
   buildListingQuery,
   orderByFor,
 } from "@/lib/listing-filters";
@@ -54,8 +55,15 @@ export default async function DashboardPage({
   const activeBoard = boardParam
     ? boards.find((b) => b.id === boardParam)
     : undefined;
-  const { where, sort, view, marketFilter, stageFilter, statusFilter } =
-    buildListingQuery({
+  const {
+    where,
+    sort,
+    view,
+    marketFilter,
+    stageFilter,
+    statusFilter,
+    ageFilter,
+  } = buildListingQuery({
       sp,
       marketSlugs: new Set(markets.map((m) => m.slug)),
       activeBoardId: activeBoard?.id,
@@ -63,7 +71,7 @@ export default async function DashboardPage({
 
   // boardLinks is scoped to the active board (or nothing when not on a board),
   // so every row carries a consistent shape.
-  const [listings, total, reviewCount] = await Promise.all([
+  const [listings, total, reviewCount, staleCount] = await Promise.all([
     prisma.listing.findMany({
       where,
       orderBy: orderByFor(sort),
@@ -83,6 +91,7 @@ export default async function DashboardPage({
     }),
     prisma.listing.count(),
     prisma.listing.count({ where: REVIEW_WHERE }),
+    prisma.listing.count({ where: STALE_WHERE() }),
   ]);
 
   const filtered = listings.length !== total;
@@ -128,6 +137,8 @@ export default async function DashboardPage({
             market={marketFilter}
             stage={stageFilter}
             status={statusFilter}
+            age={ageFilter}
+            staleCount={staleCount}
             sort={sort}
             markets={markets}
           />
