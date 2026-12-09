@@ -20,7 +20,7 @@ import {
   STAGES,
   STAGE_LABELS,
 } from "@/lib/listings";
-import { STALE_DAYS } from "@/lib/listing-age";
+import { AGE_BANDS, STALE_DAYS, type AgeBandKey } from "@/lib/listing-age";
 import { groupByRegion, type MarketLite } from "@/lib/markets";
 
 const STATUS_PREFIX = "status:";
@@ -31,6 +31,7 @@ export function Filters({
   status,
   age,
   staleCount,
+  ageCounts,
   sort,
   markets,
 }: {
@@ -38,9 +39,10 @@ export function Filters({
   stage: string;
   /** "all" | "none" (not reviewed) | Interested | Reviewing | Discarded */
   status: string;
-  /** "all" | "stale" (on the tracker 45+ days) */
+  /** "all" | "stale" (45+ days) | "45-60" | "60-90" | "90+" */
   age: string;
   staleCount: number;
+  ageCounts: Record<AgeBandKey, number>;
   sort: string;
   markets: MarketLite[];
 }) {
@@ -137,14 +139,22 @@ export function Filters({
         </SelectContent>
       </Select>
 
-      <Button
-        variant={age === "stale" ? "default" : "outline"}
-        size="sm"
-        onClick={() => setParams({ age: age === "stale" ? null : "stale" })}
-        title={`Listings on the tracker ${STALE_DAYS}+ days that are not discarded`}
-      >
-        {STALE_DAYS}+ days ({staleCount})
-      </Button>
+      <Select value={age} onValueChange={(v) => setParams({ age: v })}>
+        <SelectTrigger className="w-[190px]" size="sm">
+          <SelectValue placeholder="Days on tracker" />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="all">Any time on tracker</SelectItem>
+          <SelectItem value="stale">
+            {STALE_DAYS}+ days ({staleCount})
+          </SelectItem>
+          {AGE_BANDS.filter((b) => b.key !== "fresh").map((b) => (
+            <SelectItem key={b.key} value={b.key}>
+              {b.label} ({ageCounts[b.key]})
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
 
       <Select value={sort} onValueChange={(v) => setParams({ sort: v })}>
         <SelectTrigger className="w-[190px]" size="sm">

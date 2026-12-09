@@ -22,12 +22,9 @@ export const REVIEW_WHERE: Prisma.ListingWhereInput = {
   OR: [{ marketId: null }, { flaggedForReview: true }],
 };
 
-/** On the tracker 45+ days and not discarded. */
+/** On the tracker 45+ days (discarded included, same as the age bar). */
 export function STALE_WHERE(): Prisma.ListingWhereInput {
-  return {
-    createdAt: { lte: staleCutoff() },
-    OR: [{ reviewStatus: null }, { reviewStatus: { not: "Discarded" } }],
-  };
+  return { createdAt: { lte: staleCutoff() } };
 }
 
 /** Every listing (discarded included) in one age band of the tracker bar. */

@@ -151,6 +151,7 @@ export default async function DashboardPage({
             status={statusFilter}
             age={ageFilter}
             staleCount={staleCount}
+            ageCounts={ageCounts}
             sort={sort}
             markets={markets}
           />
