@@ -2,7 +2,12 @@
 // spreadsheet export always agree on exactly which listings are "on screen".
 
 import type { Prisma } from "@prisma/client";
-import { staleCutoff } from "@/lib/listing-age";
+import {
+  AGE_BANDS,
+  bandCreatedAtRange,
+  isAgeBandParam,
+  staleCutoff,
+} from "@/lib/listing-age";
 import {
   isReviewStatus,
   isSortKey,
@@ -23,6 +28,14 @@ export function STALE_WHERE(): Prisma.ListingWhereInput {
     createdAt: { lte: staleCutoff() },
     OR: [{ reviewStatus: null }, { reviewStatus: { not: "Discarded" } }],
   };
+}
+
+/** Every listing (discarded included) in one age band of the tracker bar. */
+export function AGE_BAND_WHERE(
+  key: (typeof AGE_BANDS)[number]["key"],
+): Prisma.ListingWhereInput {
+  const band = AGE_BANDS.find((b) => b.key === key)!;
+  return { createdAt: bandCreatedAtRange(band) };
 }
 
 export function orderByFor(
@@ -55,7 +68,8 @@ export type ListingQuery = {
   marketFilter: string; // "all" | "unassigned" | market slug
   stageFilter: string; // "all" | Stage
   statusFilter: string; // "all" | "none" (not reviewed) | ReviewStatus
-  ageFilter: "all" | "stale"; // stale = on the tracker 45+ days, not discarded
+  // stale = on the tracker 45+ days (not discarded); the others pick one band
+  ageFilter: "all" | "stale" | "45-60" | "60-90" | "90+";
   q: string;
 };
 
@@ -111,9 +125,13 @@ export function buildListingQuery({
     marketFilter = marketParam;
   }
 
-  const ageFilter = str(sp.age) === "stale" ? "stale" : "all";
+  const ageParam = str(sp.age);
+  const ageFilter: ListingQuery["ageFilter"] =
+    ageParam === "stale" ? "stale" : isAgeBandParam(ageParam) ? ageParam : "all";
   if (ageFilter === "stale") {
     and.push(STALE_WHERE());
+  } else if (ageFilter !== "all") {
+    and.push(AGE_BAND_WHERE(ageFilter));
   }
 
   if (view === "review") and.push({ OR: REVIEW_WHERE.OR });

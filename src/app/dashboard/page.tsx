@@ -1,12 +1,15 @@
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth";
+import { AGE_BANDS, type AgeBandKey } from "@/lib/listing-age";
 import {
+  AGE_BAND_WHERE,
   REVIEW_WHERE,
   STALE_WHERE,
   buildListingQuery,
   orderByFor,
 } from "@/lib/listing-filters";
 import type { BoardLite } from "@/lib/boards";
+import { AgeBar } from "./age-bar";
 import { Filters } from "./filters";
 import { SearchBox } from "./search-box";
 import { ExportButton } from "./export-button";
@@ -71,7 +74,7 @@ export default async function DashboardPage({
 
   // boardLinks is scoped to the active board (or nothing when not on a board),
   // so every row carries a consistent shape.
-  const [listings, total, reviewCount, staleCount] = await Promise.all([
+  const [listings, total, reviewCount, staleCount, bandCounts] = await Promise.all([
     prisma.listing.findMany({
       where,
       orderBy: orderByFor(sort),
@@ -92,12 +95,21 @@ export default async function DashboardPage({
     prisma.listing.count(),
     prisma.listing.count({ where: REVIEW_WHERE }),
     prisma.listing.count({ where: STALE_WHERE() }),
+    Promise.all(
+      AGE_BANDS.map((b) => prisma.listing.count({ where: AGE_BAND_WHERE(b.key) })),
+    ),
   ]);
+
+  const ageCounts = Object.fromEntries(
+    AGE_BANDS.map((b, i) => [b.key, bandCounts[i]]),
+  ) as Record<AgeBandKey, number>;
 
   const filtered = listings.length !== total;
 
   return (
     <div className="space-y-5">
+      <AgeBar counts={ageCounts} total={total} activeAge={ageFilter} />
+
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
