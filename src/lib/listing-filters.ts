@@ -62,7 +62,7 @@ export type ListingQuery = {
   where: Prisma.ListingWhereInput;
   sort: SortKey;
   view: "all" | "review" | "board";
-  marketFilter: string; // "all" | "unassigned" | market slug
+  marketFilter: string[]; // selected market slugs and/or "unassigned"; [] = all
   stageFilter: string; // "all" | Stage
   statusFilter: string; // "all" | "none" (not reviewed) | ReviewStatus
   // stale = on the tracker 45+ days; the others pick one band
@@ -113,13 +113,22 @@ export function buildListingQuery({
     statusFilter = statusParam;
   }
 
-  let marketFilter = "all";
-  if (marketParam === "unassigned") {
-    where.marketId = null;
-    marketFilter = "unassigned";
-  } else if (marketParam && marketSlugs.has(marketParam)) {
-    where.market = { slug: marketParam };
-    marketFilter = marketParam;
+  // `market` is a comma-separated list of market slugs (states), optionally
+  // including "unassigned". Unknown values are ignored; empty = all markets.
+  const marketFilter = [
+    ...new Set(
+      (marketParam ?? "")
+        .split(",")
+        .map((s) => s.trim())
+        .filter((s) => s === "unassigned" || marketSlugs.has(s)),
+    ),
+  ];
+  if (marketFilter.length) {
+    const slugs = marketFilter.filter((s) => s !== "unassigned");
+    const ors: Prisma.ListingWhereInput[] = [];
+    if (slugs.length) ors.push({ market: { slug: { in: slugs } } });
+    if (marketFilter.includes("unassigned")) ors.push({ marketId: null });
+    and.push({ OR: ors });
   }
 
   const ageParam = str(sp.age);

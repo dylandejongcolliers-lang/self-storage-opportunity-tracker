@@ -1,6 +1,8 @@
 "use client";
 
+import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { ChevronDownIcon } from "lucide-react";
 import {
   Select,
   SelectContent,
@@ -12,6 +14,14 @@ import {
 } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import {
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
   REVIEW_STATUSES,
   REVIEW_STATUS_DOT,
   REVIEW_STATUS_LABELS,
@@ -21,7 +31,7 @@ import {
   STAGE_LABELS,
 } from "@/lib/listings";
 import { AGE_BANDS, STALE_DAYS, type AgeBandKey } from "@/lib/listing-age";
-import { groupByRegion, type MarketLite } from "@/lib/markets";
+import type { MarketLite } from "@/lib/markets";
 
 const STATUS_PREFIX = "status:";
 
@@ -35,7 +45,8 @@ export function Filters({
   sort,
   markets,
 }: {
-  market: string;
+  /** Selected market slugs and/or "unassigned"; empty = all markets. */
+  market: string[];
   stage: string;
   /** "all" | "none" (not reviewed) | Interested | Reviewing | Discarded */
   status: string;
@@ -48,7 +59,38 @@ export function Filters({
 }) {
   const router = useRouter();
   const params = useSearchParams();
-  const groups = groupByRegion(markets);
+  const sortedMarkets = [...markets].sort((a, b) => a.name.localeCompare(b.name));
+
+  // Local copy of the market selection so several quick clicks don't overwrite
+  // each other while the page re-renders. Re-synced whenever the URL changes.
+  const marketKey = market.join(",");
+  const [prevMarketKey, setPrevMarketKey] = useState(marketKey);
+  const [localMarkets, setLocalMarkets] = useState<string[] | null>(null);
+  if (prevMarketKey !== marketKey) {
+    setPrevMarketKey(marketKey);
+    setLocalMarkets(null);
+  }
+  const selectedMarkets = localMarkets ?? market;
+
+  function setMarkets(next: string[]) {
+    setLocalMarkets(next);
+    setParams({ market: next.length ? next.join(",") : null });
+  }
+  function toggleMarket(slug: string, on: boolean) {
+    setMarkets(
+      on
+        ? [...selectedMarkets, slug]
+        : selectedMarkets.filter((s) => s !== slug),
+    );
+  }
+  const marketLabel =
+    selectedMarkets.length === 0
+      ? "All markets"
+      : selectedMarkets.length === 1
+        ? selectedMarkets[0] === "unassigned"
+          ? "Needs assignment"
+          : (markets.find((m) => m.slug === selectedMarkets[0])?.name ?? "1 market")
+        : `${selectedMarkets.length} markets`;
 
   /** Set/clear several params at once (null or "all" clears). */
   function setParams(updates: Record<string, string | null>) {
@@ -74,7 +116,7 @@ export function Filters({
   }
 
   const hasFilters =
-    market !== "all" ||
+    market.length > 0 ||
     stage !== "all" ||
     status !== "all" ||
     age !== "all" ||
@@ -82,26 +124,46 @@ export function Filters({
 
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <Select value={market} onValueChange={(v) => setParams({ market: v })}>
-        <SelectTrigger className="w-[190px]" size="sm">
-          <SelectValue placeholder="Market" />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value="all">All markets</SelectItem>
-          <SelectItem value="unassigned">Needs assignment</SelectItem>
-          {groups.map(({ region, markets: list }) => (
-            <SelectGroup key={region}>
-              <SelectLabel>{region}</SelectLabel>
-              {list.map((m) => (
-                <SelectItem key={m.id} value={m.slug}>
-                  {m.name}
-                  {m.active ? "" : " · inactive"}
-                </SelectItem>
-              ))}
-            </SelectGroup>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button
+            variant="outline"
+            size="sm"
+            className="w-[190px] justify-between font-normal"
+            aria-label="Filter by market"
+          >
+            <span className="truncate">{marketLabel}</span>
+            <ChevronDownIcon className="size-4 shrink-0 opacity-50" />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent className="max-h-80 w-[240px]">
+          <DropdownMenuItem
+            disabled={selectedMarkets.length === 0}
+            onSelect={() => setMarkets([])}
+          >
+            All markets
+          </DropdownMenuItem>
+          <DropdownMenuCheckboxItem
+            checked={selectedMarkets.includes("unassigned")}
+            onCheckedChange={(on) => toggleMarket("unassigned", on)}
+            onSelect={(e) => e.preventDefault()}
+          >
+            Needs assignment
+          </DropdownMenuCheckboxItem>
+          <DropdownMenuSeparator />
+          {sortedMarkets.map((m) => (
+            <DropdownMenuCheckboxItem
+              key={m.id}
+              checked={selectedMarkets.includes(m.slug)}
+              onCheckedChange={(on) => toggleMarket(m.slug, on)}
+              onSelect={(e) => e.preventDefault()}
+            >
+              {m.name}
+              {m.active ? "" : " · inactive"}
+            </DropdownMenuCheckboxItem>
           ))}
-        </SelectContent>
-      </Select>
+        </DropdownMenuContent>
+      </DropdownMenu>
 
       <Select value={stageOrStatus} onValueChange={onStageOrStatus}>
         <SelectTrigger className="w-[200px]" size="sm">

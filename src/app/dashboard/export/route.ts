@@ -54,11 +54,13 @@ export async function GET(request: Request) {
   const parts: string[] = [];
   if (query.view === "review") parts.push("Review queue");
   if (board && query.view === "board") parts.push(`Board: ${board.name}`);
-  if (query.marketFilter === "unassigned") parts.push("Needs market");
-  else if (query.marketFilter !== "all") {
-    parts.push(
-      `Market: ${markets.find((m) => m.slug === query.marketFilter)?.name ?? query.marketFilter}`,
+  if (query.marketFilter.length) {
+    const names = query.marketFilter.map((s) =>
+      s === "unassigned"
+        ? "Needs market"
+        : (markets.find((m) => m.slug === s)?.name ?? s),
     );
+    parts.push(`Market${names.length > 1 ? "s" : ""}: ${names.join(", ")}`);
   }
   if (isStage(query.stageFilter)) {
     parts.push(`Stage: ${STAGE_LABELS[query.stageFilter]}`);
