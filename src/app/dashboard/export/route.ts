@@ -65,7 +65,7 @@ export async function GET(request: Request) {
   }
   if (query.minPrice != null || query.maxPrice != null) {
     parts.push(
-      `Price: ${query.minPrice != null ? formatPriceShort(query.minPrice) : "any"} – ${query.maxPrice != null ? formatPriceShort(query.maxPrice) : "any"}`,
+      `Price: ${query.minPrice != null ? formatPriceShort(query.minPrice) : "any"} – ${query.maxPrice != null ? formatPriceShort(query.maxPrice) : "any"}${query.includeNoPrice ? " (+ no price)" : ""}`,
     );
   }
   if (isStage(query.stageFilter)) {

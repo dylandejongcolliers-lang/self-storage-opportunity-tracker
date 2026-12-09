@@ -68,8 +68,10 @@ export type ListingQuery = {
   statusFilter: string; // "all" | "none" (not reviewed) | ReviewStatus
   // stale = on the tracker 45+ days; the others pick one band
   ageFilter: "all" | "stale" | "fresh" | "45-60" | "60-90" | "90+";
-  minPrice: number | null; // whole dollars; listings with no price never match
+  minPrice: number | null; // whole dollars
   maxPrice: number | null;
+  /** With a price range set, also keep listings that have no asking price. */
+  includeNoPrice: boolean;
   q: string;
 };
 
@@ -144,17 +146,24 @@ export function buildListingQuery({
   }
 
   // Asking-price range (URL: minPrice / maxPrice, whole dollars). A listing
-  // with no asking price can't be placed in a range, so it drops out.
+  // with no asking price can't be placed in a range, so it drops out unless
+  // "include no price" (URL: noPrice=1) is on.
   let minPrice = parsePriceInput(str(sp.minPrice));
   let maxPrice = parsePriceInput(str(sp.maxPrice));
   if (minPrice != null && maxPrice != null && minPrice > maxPrice) {
     [minPrice, maxPrice] = [maxPrice, minPrice];
   }
+  const includeNoPrice = str(sp.noPrice) === "1";
   if (minPrice != null || maxPrice != null) {
-    where.askingPrice = {
+    const range = {
       ...(minPrice != null ? { gte: minPrice } : {}),
       ...(maxPrice != null ? { lte: maxPrice } : {}),
     };
+    if (includeNoPrice) {
+      and.push({ OR: [{ askingPrice: range }, { askingPrice: null }] });
+    } else {
+      where.askingPrice = range;
+    }
   }
 
   if (view === "review") and.push({ OR: REVIEW_WHERE.OR });
@@ -187,6 +196,7 @@ export function buildListingQuery({
     ageFilter,
     minPrice,
     maxPrice,
+    includeNoPrice,
     q,
   };
 }

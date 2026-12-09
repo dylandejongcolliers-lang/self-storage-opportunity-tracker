@@ -93,6 +93,7 @@ export function Filters({
   age,
   minPrice,
   maxPrice,
+  includeNoPrice,
   staleCount,
   ageCounts,
   sort,
@@ -108,6 +109,8 @@ export function Filters({
   /** Applied asking-price range in whole dollars (null = open-ended). */
   minPrice: number | null;
   maxPrice: number | null;
+  /** Keep listings with no asking price while a price range is applied. */
+  includeNoPrice: boolean;
   staleCount: number;
   ageCounts: Record<AgeBandKey, number>;
   sort: string;
@@ -178,6 +181,7 @@ export function Filters({
     age !== "all" ||
     minPrice != null ||
     maxPrice != null ||
+    includeNoPrice ||
     sort !== "newest";
 
   return (
@@ -277,6 +281,18 @@ export function Filters({
           value={maxPrice}
           onCommit={(n) => setParams({ maxPrice: n == null ? null : String(n) })}
         />
+        <label
+          className="ml-1 flex cursor-pointer items-center gap-1.5 text-sm text-slate-600"
+          title="Keep listings with no asking price while a min/max price is applied"
+        >
+          <input
+            type="checkbox"
+            className="size-4 cursor-pointer accent-slate-700"
+            checked={includeNoPrice}
+            onChange={(e) => setParams({ noPrice: e.target.checked ? "1" : null })}
+          />
+          Include no price
+        </label>
       </div>
 
       <Select value={age} onValueChange={(v) => setParams({ age: v })}>
