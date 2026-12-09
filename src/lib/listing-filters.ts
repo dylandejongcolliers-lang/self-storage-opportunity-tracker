@@ -65,8 +65,8 @@ export type ListingQuery = {
   marketFilter: string; // "all" | "unassigned" | market slug
   stageFilter: string; // "all" | Stage
   statusFilter: string; // "all" | "none" (not reviewed) | ReviewStatus
-  // stale = on the tracker 45+ days (not discarded); the others pick one band
-  ageFilter: "all" | "stale" | "45-60" | "60-90" | "90+";
+  // stale = on the tracker 45+ days; the others pick one band
+  ageFilter: "all" | "stale" | "fresh" | "45-60" | "60-90" | "90+";
   q: string;
 };
 

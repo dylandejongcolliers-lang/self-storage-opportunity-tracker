@@ -27,7 +27,7 @@ export const AGE_BANDS = [
 export type AgeBandKey = (typeof AGE_BANDS)[number]["key"];
 
 /** URL values of the `age` filter that pick one band. */
-export const AGE_BAND_PARAMS = ["45-60", "60-90", "90+"] as const;
+export const AGE_BAND_PARAMS = ["fresh", "45-60", "60-90", "90+"] as const;
 
 export function isAgeBandParam(v: unknown): v is (typeof AGE_BAND_PARAMS)[number] {
   return (AGE_BAND_PARAMS as readonly unknown[]).includes(v);

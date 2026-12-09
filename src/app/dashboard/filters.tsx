@@ -39,7 +39,7 @@ export function Filters({
   stage: string;
   /** "all" | "none" (not reviewed) | Interested | Reviewing | Discarded */
   status: string;
-  /** "all" | "stale" (45+ days) | "45-60" | "60-90" | "90+" */
+  /** "all" | "fresh" (under 45 days) | "stale" (45+ days) | "45-60" | "60-90" | "90+" */
   age: string;
   staleCount: number;
   ageCounts: Record<AgeBandKey, number>;
@@ -145,6 +145,9 @@ export function Filters({
         </SelectTrigger>
         <SelectContent>
           <SelectItem value="all">Any time on tracker</SelectItem>
+          <SelectItem value="fresh">
+            Under {STALE_DAYS} days ({ageCounts.fresh})
+          </SelectItem>
           <SelectItem value="stale">
             {STALE_DAYS}+ days ({staleCount})
           </SelectItem>

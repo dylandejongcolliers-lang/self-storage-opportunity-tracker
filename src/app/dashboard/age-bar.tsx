@@ -45,7 +45,7 @@ export function AgeBar({
           </span>
         </h2>
         <span className="text-xs text-slate-400">
-          Click a colored band to filter
+          Click a band to filter
         </span>
       </div>
 
@@ -57,9 +57,7 @@ export function AgeBar({
           const dimmed = activeAge !== "all" && activeAge !== "stale" && activeAge !== b.key;
           const cls = `${style.bar} h-full min-w-1.5 transition-opacity ${dimmed ? "opacity-30" : ""}`;
           const title = `${b.label}: ${n} listing${n === 1 ? "" : "s"}`;
-          return b.key === "fresh" ? (
-            <div key={b.key} className={cls} style={{ flexGrow: n, flexBasis: 0 }} title={title} />
-          ) : (
+          return (
             <Link
               key={b.key}
               href={activeAge === b.key ? "/dashboard" : `/dashboard?age=${encodeURIComponent(b.key)}`}
