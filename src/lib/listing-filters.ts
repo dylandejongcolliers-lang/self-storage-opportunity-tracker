@@ -12,6 +12,7 @@ import {
   isReviewStatus,
   isSortKey,
   isStage,
+  parsePriceInput,
   type ReviewStatus,
   type SortKey,
 } from "@/lib/listings";
@@ -67,6 +68,8 @@ export type ListingQuery = {
   statusFilter: string; // "all" | "none" (not reviewed) | ReviewStatus
   // stale = on the tracker 45+ days; the others pick one band
   ageFilter: "all" | "stale" | "fresh" | "45-60" | "60-90" | "90+";
+  minPrice: number | null; // whole dollars; listings with no price never match
+  maxPrice: number | null;
   q: string;
 };
 
@@ -140,6 +143,20 @@ export function buildListingQuery({
     and.push(AGE_BAND_WHERE(ageFilter));
   }
 
+  // Asking-price range (URL: minPrice / maxPrice, whole dollars). A listing
+  // with no asking price can't be placed in a range, so it drops out.
+  let minPrice = parsePriceInput(str(sp.minPrice));
+  let maxPrice = parsePriceInput(str(sp.maxPrice));
+  if (minPrice != null && maxPrice != null && minPrice > maxPrice) {
+    [minPrice, maxPrice] = [maxPrice, minPrice];
+  }
+  if (minPrice != null || maxPrice != null) {
+    where.askingPrice = {
+      ...(minPrice != null ? { gte: minPrice } : {}),
+      ...(maxPrice != null ? { lte: maxPrice } : {}),
+    };
+  }
+
   if (view === "review") and.push({ OR: REVIEW_WHERE.OR });
   if (activeBoardId) where.boardLinks = { some: { boardId: activeBoardId } };
 
@@ -168,6 +185,8 @@ export function buildListingQuery({
     stageFilter,
     statusFilter,
     ageFilter,
+    minPrice,
+    maxPrice,
     q,
   };
 }

@@ -5,6 +5,7 @@ import { buildListingsWorkbook } from "@/lib/export-listings";
 import {
   REVIEW_STATUS_LABELS,
   STAGE_LABELS,
+  formatPriceShort,
   isReviewStatus,
   isStage,
 } from "@/lib/listings";
@@ -61,6 +62,11 @@ export async function GET(request: Request) {
         : (markets.find((m) => m.slug === s)?.name ?? s),
     );
     parts.push(`Market${names.length > 1 ? "s" : ""}: ${names.join(", ")}`);
+  }
+  if (query.minPrice != null || query.maxPrice != null) {
+    parts.push(
+      `Price: ${query.minPrice != null ? formatPriceShort(query.minPrice) : "any"} – ${query.maxPrice != null ? formatPriceShort(query.maxPrice) : "any"}`,
+    );
   }
   if (isStage(query.stageFilter)) {
     parts.push(`Stage: ${STAGE_LABELS[query.stageFilter]}`);

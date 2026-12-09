@@ -66,6 +66,8 @@ export default async function DashboardPage({
     stageFilter,
     statusFilter,
     ageFilter,
+    minPrice,
+    maxPrice,
   } = buildListingQuery({
       sp,
       marketSlugs: new Set(markets.map((m) => m.slug)),
@@ -150,6 +152,8 @@ export default async function DashboardPage({
             stage={stageFilter}
             status={statusFilter}
             age={ageFilter}
+            minPrice={minPrice}
+            maxPrice={maxPrice}
             staleCount={staleCount}
             ageCounts={ageCounts}
             sort={sort}

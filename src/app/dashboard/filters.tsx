@@ -13,6 +13,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -22,6 +23,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
+  formatPriceShort,
+  parsePriceInput,
   REVIEW_STATUSES,
   REVIEW_STATUS_DOT,
   REVIEW_STATUS_LABELS,
@@ -35,11 +38,61 @@ import type { MarketLite } from "@/lib/markets";
 
 const STATUS_PREFIX = "status:";
 
+/**
+ * One end of the price range. Type "2m", "750k" or "2,500,000" and press
+ * Enter (or click away) to apply; clear the box to remove that end. Remounted
+ * (via `key`) whenever the URL value changes, so it always shows what's applied.
+ */
+function PriceInput({
+  label,
+  value,
+  onCommit,
+}: {
+  label: string;
+  value: number | null;
+  onCommit: (n: number | null) => void;
+}) {
+  const shown = value == null ? "" : formatPriceShort(value);
+  function commit(el: HTMLInputElement) {
+    if (el.value.trim() === "") {
+      if (value != null) onCommit(null);
+      return;
+    }
+    const n = parsePriceInput(el.value);
+    if (n == null) {
+      el.value = shown; // not a price: put back what is applied
+    } else if (n !== value) {
+      onCommit(n);
+    } else {
+      el.value = shown;
+    }
+  }
+  return (
+    <Input
+      defaultValue={shown}
+      placeholder={label}
+      aria-label={label}
+      inputMode="text"
+      autoComplete="off"
+      className="h-7 w-[92px] px-2 text-sm"
+      onBlur={(e) => commit(e.currentTarget)}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") {
+          commit(e.currentTarget);
+          e.currentTarget.blur();
+        }
+      }}
+    />
+  );
+}
+
 export function Filters({
   market,
   stage,
   status,
   age,
+  minPrice,
+  maxPrice,
   staleCount,
   ageCounts,
   sort,
@@ -52,6 +105,9 @@ export function Filters({
   status: string;
   /** "all" | "fresh" (under 45 days) | "stale" (45+ days) | "45-60" | "60-90" | "90+" */
   age: string;
+  /** Applied asking-price range in whole dollars (null = open-ended). */
+  minPrice: number | null;
+  maxPrice: number | null;
   staleCount: number;
   ageCounts: Record<AgeBandKey, number>;
   sort: string;
@@ -120,6 +176,8 @@ export function Filters({
     stage !== "all" ||
     status !== "all" ||
     age !== "all" ||
+    minPrice != null ||
+    maxPrice != null ||
     sort !== "newest";
 
   return (
@@ -200,6 +258,26 @@ export function Filters({
           </SelectGroup>
         </SelectContent>
       </Select>
+
+      <div
+        className="flex items-center gap-1.5"
+        role="group"
+        aria-label="Asking price range"
+      >
+        <PriceInput
+          key={`min-${minPrice ?? ""}`}
+          label="Min price"
+          value={minPrice}
+          onCommit={(n) => setParams({ minPrice: n == null ? null : String(n) })}
+        />
+        <span className="text-slate-400">–</span>
+        <PriceInput
+          key={`max-${maxPrice ?? ""}`}
+          label="Max price"
+          value={maxPrice}
+          onCommit={(n) => setParams({ maxPrice: n == null ? null : String(n) })}
+        />
+      </div>
 
       <Select value={age} onValueChange={(v) => setParams({ age: v })}>
         <SelectTrigger className="w-[190px]" size="sm">

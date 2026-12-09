@@ -132,6 +132,26 @@ export function formatMoney(n: number | null | undefined): string {
   }).format(n);
 }
 
+/**
+ * Read a price typed by a person: "2m", "1.5M", "750k", "$2,000,000", "2500000".
+ * Returns whole dollars, or null when it is blank or not a usable number.
+ */
+export function parsePriceInput(raw: string | null | undefined): number | null {
+  const s = (raw ?? "").toLowerCase().replace(/[$,\s]/g, "");
+  const m = /^(\d+(?:\.\d+)?|\.\d+)(k|m|mm)?$/.exec(s);
+  if (!m) return null;
+  const mult = m[2] === "k" ? 1_000 : m[2] ? 1_000_000 : 1;
+  const n = Math.round(Number(m[1]) * mult);
+  return Number.isSafeInteger(n) && n >= 0 ? n : null;
+}
+
+/** 2500000 -> "$2.5M", 750000 -> "$750K", 900 -> "$900". For compact labels. */
+export function formatPriceShort(n: number): string {
+  if (n >= 1_000_000) return `$${+(n / 1_000_000).toFixed(2)}M`;
+  if (n >= 1_000) return `$${+(n / 1_000).toFixed(1)}K`;
+  return `$${n}`;
+}
+
 export function formatNumber(n: number | null | undefined): string {
   if (n == null) return "—";
   return new Intl.NumberFormat("en-US").format(n);
